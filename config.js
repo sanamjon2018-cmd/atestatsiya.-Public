@@ -1,20 +1,17 @@
-// Sayt sozlamalari. README.md dagi 2-qadamga qarang.
+// Sayt sozlamalari.
 window.CFG = {
-  // Supabase > Project Settings > API dan olinadi
   url: "https://dudrmbfrayfvehvmwpfw.supabase.co",
   key: "sb_publishable_XGY4ZgbQzONnOxsHvzvHWw_IR8aLcn-",
 
-  // Obuna narxlari
+  // Obuna narxi (bitta tarif: 1 oy)
   plans: [
-    { months: 1, price: "50 000 so‘m" },
-    { months: 3, price: "120 000 so‘m" }
+    { months: 1, price: "20 000 so‘m" }
   ],
 
-  // To'lov ma'lumotlari (obuna sahifasida ko'rsatiladi)
-  card: "8600 0000 0000 0000",
-  cardOwner: "Ism Familiya",
-  contact: "@telegram_username",
+  // To'lov ma'lumotlari
+  card: "5614 6830 1069 6649",
+  cardOwner: "Muxamadjonova Shoxsanam",
+  contact: "@sanamjon2018",
 
-  // Login uchun ichki email domeni (o'zgartirish shart emas)
   emailDomain: "atestatsiya.uz"
 };
