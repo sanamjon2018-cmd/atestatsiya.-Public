@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tikuv buyumlari: atestatsiya testlari</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: single column working surface; a yellow measuring tape is the progress bar. */
+:root{
+  --ink:#17223b;
+  --bg:#eef1f6;
+  --surface:#ffffff;
+  --line:#d5dbe7;
+  --muted:#586178;
+  --tape:#f2c230;
+  --tape-ink:#1b1b1b;
+  --good:#17703f;
+  --good-bg:#e3f4ea;
+  --bad:#b3261e;
+  --bad-bg:#fbe7e5;
+  --focus:#2f5bd8;
+  --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --body:"IBM Plex Sans","Segoe UI",system-ui,-apple-system,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ink:#e8edf8;
+    --bg:#0e1525;
+    --surface:#16203a;
+    --line:#2b3757;
+    --muted:#9aa6c4;
+    --good:#63d391;
+    --good-bg:#12301f;
+    --bad:#ff8f87;
+    --bad-bg:#3a1a19;
+    --focus:#8fb0ff;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --ink:#e8edf8;
+  --bg:#0e1525;
+  --surface:#16203a;
+  --line:#2b3757;
+  --muted:#9aa6c4;
+  --good:#63d391;
+  --good-bg:#12301f;
+  --bad:#ff8f87;
+  --bad-bg:#3a1a19;
+  --focus:#8fb0ff;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;-webkit-text-size-adjust:100%}
+.wrap{max-width:760px;margin:0 auto;padding:20px 16px 56px;display:flex;flex-direction:column;gap:16px}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;line-height:1.15}
+h1{font-size:clamp(1.6rem,5vw,2.2rem);font-weight:800}
+h2{font-size:1.25rem;font-weight:700}
+p{margin:0}
+.muted{color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.hero{display:flex;flex-direction:column;gap:8px}
+.badges{display:flex;flex-wrap:wrap;gap:8px}
+.badge{background:var(--tape);color:var(--tape-ink);font-weight:600;font-size:.82rem;padding:3px 10px;border-radius:999px;font-variant-numeric:tabular-nums}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.row.split{justify-content:space-between}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--ink);color:var(--bg);border:2px solid var(--ink);border-radius:8px;padding:10px 18px;font-weight:600;min-height:44px}
+.btn:hover{filter:brightness(1.12)}
+.btn.alt{background:transparent;color:var(--ink)}
+.btn.tape{background:var(--tape);color:var(--tape-ink);border-color:var(--tape)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.seclist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.sec{display:flex;gap:12px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer;background:var(--surface)}
+.sec:last-child{border-bottom:0}
+.sec:hover{background:color-mix(in srgb,var(--tape) 14%,var(--surface))}
+.sec input{width:20px;height:20px;accent-color:var(--ink);flex:none}
+.sec .t{flex:1;min-width:0}
+.sec .pg{font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.sec .n{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.opts{display:flex;gap:8px;flex-wrap:wrap}
+.seg{display:flex;border:2px solid var(--ink);border-radius:8px;overflow:hidden}
+.seg label{padding:8px 14px;cursor:pointer;font-weight:500;min-height:40px;display:flex;align-items:center}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg input:checked+span{font-weight:700}
+.seg label:has(input:checked){background:var(--ink);color:var(--bg)}
+.seg label:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:-3px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field>span.lab{font-weight:600;font-size:.9rem}
+select{font:inherit;padding:9px 10px;border:2px solid var(--ink);border-radius:8px;background:var(--surface);color:var(--ink);min-height:44px}
+.hint{font-size:.88rem;color:var(--muted)}
+
+/* quiz */
+.tape{position:relative;height:34px;border-radius:6px;background:var(--tape);overflow:hidden;border:1px solid #00000033}
+.tape .ticks{position:absolute;inset:0;background:
+  repeating-linear-gradient(90deg,#1b1b1b 0 1px,transparent 1px 8px) bottom/100% 7px no-repeat,
+  repeating-linear-gradient(90deg,#1b1b1b 0 1px,transparent 1px 40px) bottom/100% 14px no-repeat}
+.tape .fill{position:absolute;left:0;top:0;bottom:0;background:#1b1b1b2b;border-right:3px solid #1b1b1b;transition:width .25s ease}
+.tape .lbl{position:absolute;left:10px;top:3px;font-weight:700;color:var(--tape-ink);font-variant-numeric:tabular-nums;font-size:.9rem}
+.qmeta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:.86rem;color:var(--muted)}
+.qtext{font-family:var(--display);font-size:clamp(1.15rem,3.6vw,1.45rem);font-weight:700;line-height:1.3;text-wrap:balance}
+.answers{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.ans{width:100%;text-align:left;display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:2px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);min-height:52px}
+.ans:hover:not(:disabled){border-color:var(--ink)}
+.ans .k{flex:none;width:28px;height:28px;border-radius:6px;background:var(--bg);border:1px solid var(--line);display:grid;place-items:center;font-weight:700;font-size:.85rem}
+.ans .tx{flex:1;min-width:0;overflow-wrap:anywhere}
+.ans.sel{border-color:var(--ink);background:color-mix(in srgb,var(--tape) 20%,var(--surface))}
+.ans.sel .k{background:var(--tape);color:var(--tape-ink);border-color:var(--tape)}
+.ans.ok{border-color:var(--good);background:var(--good-bg)}
+.ans.ok .k{background:var(--good);color:var(--surface);border-color:var(--good)}
+.ans.no{border-color:var(--bad);background:var(--bad-bg)}
+.ans.no .k{background:var(--bad);color:var(--surface);border-color:var(--bad)}
+.ans:disabled{cursor:default;opacity:1}
+.ans:disabled:not(.ok):not(.no){opacity:.65}
+.fb{padding:12px 14px;border-radius:10px;font-weight:500}
+.fb.ok{background:var(--good-bg);color:var(--good)}
+.fb.no{background:var(--bad-bg);color:var(--bad)}
+.fb b{font-weight:700}
+
+/* results */
+.score{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.score .big{font-family:var(--display);font-size:3rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.bars{display:flex;flex-direction:column;gap:10px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:.9rem}
+.bar .track{grid-column:1/-1;height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar .track i{display:block;height:100%;background:var(--good)}
+.bar .track i.low{background:var(--bad)}
+.bar .v{font-variant-numeric:tabular-nums;font-weight:600}
+.wrong{display:flex;flex-direction:column;gap:12px}
+.wi{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;background:var(--surface)}
+.wi .q{font-weight:600}
+.wi .you{color:var(--bad)}
+.wi .right{color:var(--good)}
+.wi .pg{font-size:.82rem;color:var(--muted)}
+.hidden{display:none!important}
+
+.mini{min-height:36px;padding:4px 12px}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.mode{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.mode p{color:var(--muted);flex:1}
+.mode.dark{background:#17223b;border-color:#17223b;color:#fff}
+.mode.dark p{color:#c9d3ea}
+.topbar{display:flex;flex-direction:column;gap:8px}
+.clock{align-self:flex-end;padding:4px 12px;border-radius:999px;border:2px solid var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+.clock b{font-weight:800;font-family:var(--display)}
+.clock.low{border-color:var(--bad);color:var(--bad);background:var(--bad-bg)}
+.nav{display:flex;flex-wrap:wrap;gap:6px}
+.nb{min-width:36px;height:36px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.nb.a{background:color-mix(in srgb,var(--tape) 45%,var(--surface));border-color:var(--tape)}
+.nb.cur{outline:3px solid var(--ink);outline-offset:1px}
+.confirm{border:2px solid var(--ink);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+
+input[type=text]{font:inherit;padding:9px 10px;border:2px solid var(--ink);border-radius:8px;background:var(--surface);color:var(--ink);min-height:44px;width:100%;max-width:420px}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.vcard{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px;font-size:.9rem}
+.vcard p{margin:0;color:var(--muted)}
+.vtop{display:flex;justify-content:space-between;align-items:center;background:#17223b;color:#fff;border-radius:8px;padding:8px 12px}
+.vtop.alt{background:var(--tape);color:var(--tape-ink)}
+.vl{font-weight:600;font-size:.85rem}
+.vn{font-family:var(--display);font-weight:800;font-size:1.6rem;line-height:1}
+.vst{font-weight:600}
+.vst.ok{color:var(--good)}
+.vst.no{color:var(--bad)}
+.vcard .btn{margin-top:auto}
+@media (prefers-reduced-motion: reduce){.tape .fill{transition:none}}
+
+.grp{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.grp>summary{display:flex;gap:12px;align-items:center;padding:12px;cursor:pointer;list-style:none}
+.grp>summary::-webkit-details-marker{display:none}
+.grp>summary::after{content:"\25B8";color:var(--muted);transition:transform .15s}
+.grp[open]>summary::after{transform:rotate(90deg)}
+.grp>summary input{width:20px;height:20px;accent-color:var(--ink);flex:none}
+.grp .gt{flex:1;min-width:0;font-weight:600}
+.grp .seclist{border:0;border-top:1px solid var(--line);border-radius:0}
+.books{display:flex;flex-direction:column;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.bk{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;gap:12px;justify-content:space-between;align-items:baseline}
+.bk:last-child{border-bottom:0}
+.bk .pg{display:block;font-size:.82rem;color:var(--muted)}
+.bk .n{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}
+.tk{border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:64px}
+.tk:hover{border-color:var(--ink)}
+.tk b{font-family:var(--display);font-size:1.4rem;line-height:1}
+.tk small{font-size:.75rem;color:var(--muted)}
+.tk.ok{border-color:var(--good);background:var(--good-bg)}
+.tk.ok small{color:var(--good)}
+.tk.no{border-color:var(--bad);background:var(--bad-bg)}
+.tk.no small{color:var(--bad)}
+details.card>summary{cursor:pointer;list-style:none}
+details.card>summary::-webkit-details-marker{display:none}
+.sheet{display:none}
+@media print{
+  body{background:#fff}
+  .noprint,.btn,button{display:none!important}
+  .card{break-inside:avoid;border-color:#999}
+  details.card:not([open])>*:not(summary){display:none}
+}
+input[type=password]{font:inherit;padding:9px 10px;border:2px solid var(--ink);border-radius:8px;background:var(--surface);color:var(--ink);min-height:44px;width:100%;max-width:420px}
+.aform{display:flex;flex-direction:column;gap:14px}
+.strip{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.strip .pg{font-size:.82rem;color:var(--muted)}
+.steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+.mono{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.ulist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.ur{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.ur:last-child{border-bottom:0}
+.ur .pg{font-size:.82rem;color:var(--muted)}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+</head>
+<body>
+<main class="wrap" id="app" aria-live="polite"></main>
+<script>
+(function(){
+"use strict";
+var BOOKS=[{"t": "Tikuv buyumlari ishlab chiqarish texnologiyasi", "s": "Ishlab chiqarish texnologiyasi", "src": "M. K. Rasulova, «Tikuv buyumlari ishlab chiqarish texnologiyasi», Toshkent, 2006", "pages": "4–146"}, {"t": "Bolalar kiyimini tikish texnologiyasi", "s": "Bolalar kiyimini tikish", "src": "M. Abdullayeva, «Bolalar kiyimini tikish texnologiyasi», Toshkent, 2006", "pages": "4–25, 149–150"}, {"t": "Bolalar kiyimini konstruksiyalash va modellashtirish", "s": "Konstruksiyalash", "src": "Sh.G. Madjidova, M.A. Aripjanova, D.A. Bahriddinova, «Bolalar kiyimini konstruksiyalash va modellashtirish», Toshkent, 2021", "pages": "6–139"}, {"t": "Tikuv buyumlarini loyihalash, modellash va badiiy bezash", "s": "Loyihalash va modellash", "src": "Q.M. Abdullayeva, N.S. Gaipova, M.A. Gafurova, «Tikuv buyumlarini loyihalash, modellash va badiiy bezash», Toshkent, «Noshir», 2016", "pages": "6–27, 56–90, 111–140"}];
+var SECTIONS=[["1. Kiyim haqida umumiy ma’lumot", "4–9", 0], ["2. Tikuv korxonasida bajariladigan ishlar", "10–23", 0], ["3.1. Qo‘l ishlari va mashina baxyalari", "24–35", 0], ["3.1.2. Mashina choklari", "36–46", 0], ["3.2–3.3. Yelimlab va payvandlab biriktirish", "47–58", 0], ["3.4. Namlab-isitib ishlov berish", "58–62", 0], ["3.5. Bichiqlarni tikishga tayyorlash", "63–73", 0], ["3.6. Bezak beruvchi elementlar", "73–75", 0], ["4.1–4.2. Mayda detallar va dastlabki ishlov", "76–87", 0], ["4.3. Cho‘ntak turlari va ularga ishlov berish", "87–108", 0], ["4.4. Bort tikish", "108–122", 0], ["4.5. Yoqa tikish va yoqa o‘miziga o‘tqazish", "123–129", 0], ["4.6. Yeng tikish va yeng o‘miziga o‘tqazish", "129–140", 0], ["4.7. Astarga ishlov berish; shim detallari", "140–146", 0], ["1. Bolalar kiyimini tikishga qo‘yiladigan talablar", "4", 1], ["2. Qo‘l ishlari asbob-uskunalari va moslamalari", "4–8", 1], ["3. Qo‘l ishlarining texnik shartlari", "8–9", 1], ["4. Qaviq va qaviqqatorlar (qaviq turlari)", "9–14", 1], ["5. Qo‘lda bajariladigan ishlar atamalari", "14", 1], ["6. Bahya va bahyaqatorlar; mashinada ish o‘rni", "15–17", 1], ["7. Mashina chok turlari", "17–21", 1], ["8. Mashinada bajariladigan ishlar atamalari va texnik shartlar", "22–24", 1], ["9. Mashinaga ip taqish", "24–25", 1], ["10. Kashta tikishga tayyorgarlik; ipni puxtalash", "149–150", 1], ["Kirish", "6–7", 2], ["1.1. Kiyim haqida umumiy ma’lumot", "8–11", 2], ["1.2. Konstruksiyalash xususiyatlari", "11–12", 2], ["2.1. Kiyim turlari va assortimenti", "13–20", 2], ["2.2. Kompozitsiya tuzish", "20–21", 2], ["2.3. Eskiz tayyorlash qoidalari", "21–26", 2], ["3.1. Gavda tiplari", "27", 2], ["3.2. O‘lchov olish", "28–35", 2], ["4. Qizlar ko‘ylagi asosi", "36–43", 2], ["5. O‘g‘il bolalar sorochkasi", "44–48", 2], ["6. Shim, yarim kombinezon, shortik", "49–57", 2], ["7.1. Trikotaj assortimenti", "58–60", 2], ["7.2. Trikotaj xususiyatlari", "61–64", 2], ["7.3. Trikotaj kiyim konstruksiyasi", "64–77", 2], ["8.1. Qiz bolalar paltosi", "78–84", 2], ["8.2. O‘g‘il bolalar paltosi", "84–92", 2], ["8.3. Qiz bolalar kurtkasi", "93–99", 2], ["9.1. Modellashtirish qoidalari", "100–101", 2], ["9.2. Modellashtirish namunalari", "101–115", 2], ["10.1. Dekorativ bezak turlari", "116–123", 2], ["10.2. Volan va bezak elementlarini modellashtirish", "124–126", 2], ["11.1. Andoza turlari va texnik talablar", "127–132", 2], ["11.2. Hosila va yordamchi andozalar, joylashma", "133–138", 2], ["Kirish va fanning maqsadi", "6–7", 3], ["Kiyim tarixidan ma’lumot", "8–12", 3], ["Zamonaviy kiyimlar assortimenti", "11–13", 3], ["Kiyimga qo‘yiladigan talablar", "13–14", 3], ["1.1. Odam gavdasining tuzilishi va turlari", "15–18", 3], ["1.2. Antropometrik nuqtalar va chiziqlar", "19–21", 3], ["1.3. Kiyimni loyihalash usullari", "21–23", 3], ["1.4. O‘lchov turlari va ularni gavdadan olish", "24–27", 3], ["1.5. Loyihalashda ishlatiladigan qo‘shimchalar", "27", 3], ["2.6–2.8. Qiz bolalar ko‘ylagi yengi va texnik modellash", "56–58", 3], ["2.9. O‘g‘il bolalar ko‘ylagini loyihalash", "59–61", 3], ["O‘tkazma yeng va bolalar ko‘ylagi yoqalari", "61–64", 3], ["3.1. To‘g‘ri bichimli yubka", "65–66", 3], ["3.2. Bo‘lakli yubkalar", "67–68", 3], ["3.3. Quyosh yubkalari", "68–69", 3], ["3.4. Ayollar shimlari", "69–74", 3], ["3.5. Yubkalarni texnik modellash", "74–76", 3], ["4.1. Ayollar kiyimlarining tavsifi", "77–78", 3], ["4.2. Ayollar bluzkasini loyihalash", "78–81", 3], ["4.3. Ko‘krak vitochkasini ko‘chirish", "82–85", 3], ["4.4. Murakkab texnik modellashtirish", "85", 3], ["4.5–4.6. Bluzka yengi va yenglarni modellash", "89–90", 3], ["5.1. Milliy kiyimlar tarixi", "111–113", 3], ["5.2. Zamonaviy milliy liboslar", "113–114", 3], ["5.3. O‘zbekcha ko‘ylak va lozimni modellash", "114–118", 3], ["6. Erkaklar ko‘ylagini loyihalash", "119–121", 3], ["Manjet va tik yoqa", "124", 3], ["7. Andozalarni gazlama ustiga qo‘yish va bichish", "125–126", 3], ["8.1. Modellashtirishning maqsad va bosqichlari", "127–129", 3], ["8.2. Uslub va moda", "129–136", 3], ["8.3. Kiyim kompozitsiyasi asoslari", "136–140", 3]];
+var LET=["A","B","C","D"];
+var PASS=70, PER=40, SEC_PER_Q=75;
+var app=document.getElementById("app");
+var Q=[], EP=[], SC=[], BC=[], S=null, timer=null;
+var setup={secs:[],count:20,rcount:20,order:"mix",open:[]};
+var exam={scope:-1};
+var VC={}, vres={}, cand="";
+
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function shuffleWith(a,r){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(r()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function shuffle(a){return shuffleWith(a,Math.random);}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];});}
+function mmss(s){var m=Math.floor(s/60),r=s%60;return (m<10?"0":"")+m+":"+(r<10?"0":"")+r;}
+function p2(n){return (n<10?"0":"")+n;}
+function stamp(){var d=new Date();return p2(d.getDate())+"."+p2(d.getMonth()+1)+"."+d.getFullYear()+" "+p2(d.getHours())+":"+p2(d.getMinutes());}
+function clearTimer(){if(timer){clearInterval(timer);timer=null;}}
+function bookOf(sec){return SECTIONS[sec][2];}
+function secLabel(sec){return BOOKS[bookOf(sec)].s+" · "+SECTIONS[sec][0];}
+
+/* ---------- config & backend ---------- */
+var CFG=window.CFG||{};
+var sb=null, ME=null, SUBEND=null;
+function loginEmail(l){return l.toLowerCase()+"@"+(CFG.emailDomain||"atestatsiya.uz");}
+function fmtDate(iso){var d=new Date(iso);return p2(d.getDate())+"."+p2(d.getMonth()+1)+"."+d.getFullYear();}
+function subActive(){return !!SUBEND&&new Date(SUBEND)>new Date();}
+function errText(e){
+  var m=((e&&e.message)||"").toLowerCase();
+  if(m.indexOf("invalid login")>-1)return "Login yoki parol noto‘g‘ri.";
+  if(m.indexOf("already")>-1||m.indexOf("duplicate")>-1||m.indexOf("database error")>-1)return "Bu login band. Boshqa login tanlang.";
+  if(m.indexOf("password")>-1&&m.indexOf("6")>-1)return "Parol kamida 6 belgidan iborat bo‘lishi kerak.";
+  if(m.indexOf("rate")>-1||m.indexOf("too many")>-1)return "Juda ko‘p urinish. Birozdan keyin qayta urinib ko‘ring.";
+  if(m.indexOf("fetch")>-1||m.indexOf("network")>-1)return "Internet bilan aloqa yo‘q. Qayta urinib ko‘ring.";
+  return "Xatolik: "+((e&&e.message)||"noma’lum");
+}
+function loading(t){app.innerHTML='<div class="card"><p class="muted">'+esc(t||"Yuklanmoqda...")+'</p></div>';}
+
+function boot(){
+  if(!CFG.url||!CFG.key||!window.supabase){
+    app.innerHTML='<div class="card"><h2>Sayt sozlanmagan</h2><p class="muted">config.js faylida Supabase manzili (url) va kaliti (key) kiritilmagan. README.md dagi 2-qadamga qarang.</p></div>';
+    return;
+  }
+  sb=window.supabase.createClient(CFG.url,CFG.key);
+  loading();
+  sb.auth.getSession().then(function(r){
+    var s=r&&r.data&&r.data.session;
+    if(s)enter(s.user.id);else authScreen("login");
+  }).catch(function(e){authScreen("login",errText(e));});
+}
+
+function enter(uid){
+  loading();
+  Promise.all([
+    sb.from("profiles").select("login,full_name,is_admin").eq("id",uid).single(),
+    sb.from("subscriptions").select("ends_at").eq("user_id",uid).order("ends_at",{ascending:false}).limit(1)
+  ]).then(function(r){
+    if(r[0].error||!r[0].data)throw (r[0].error||new Error("Profil topilmadi"));
+    var p=r[0].data;
+    ME={id:uid,login:p.login,full_name:p.full_name,is_admin:!!p.is_admin};
+    SUBEND=(r[1].data&&r[1].data[0])?r[1].data[0].ends_at:null;
+    if(ME.is_admin||subActive())return loadQuestions().then(home);
+    subScreen();
+  }).catch(function(e){
+    sb.auth.signOut().then(function(){authScreen("login",errText(e));});
+  });
+}
+
+function loadQuestions(){
+  if(Q.length)return Promise.resolve();
+  var rows=[];
+  function page(from){
+    return sb.from("questions").select("bet,q,o1,o2,o3,o4,sec,dup").order("id",{ascending:true}).range(from,from+999).then(function(r){
+      if(r.error)throw r.error;
+      rows=rows.concat(r.data);
+      if(r.data.length===1000)return page(from+1000);
+    });
+  }
+  return page(0).then(function(){
+    if(!rows.length)throw new Error("Savollar topilmadi (obuna faol emas yoki savollar yuklanmagan).");
+    initData(rows.map(function(x){return [x.bet,x.q,x.o1,x.o2,x.o3,x.o4,x.sec,x.dup?1:0];}));
+  });
+}
+function initData(d){
+  Q=d.map(function(r,i){return {id:i,bet:r[0],q:r[1],opts:r.slice(2,6),sec:r[6],book:bookOf(r[6]),dup:r[7]===1};});
+  EP=Q.filter(function(q){return !q.dup;});
+  SC=SECTIONS.map(function(){return 0;});BC=BOOKS.map(function(){return 0;});
+  Q.forEach(function(q){SC[q.sec]++;BC[q.book]++;});
+  setup.secs=SECTIONS.map(function(){return false;});
+  setup.open=BOOKS.map(function(){return false;});
+}
+function logout(){
+  sb.auth.signOut().then(function(){ME=null;SUBEND=null;Q=[];EP=[];VC={};vres={};cand="";authScreen("login");});
+}
+
+/* ---------- auth screens ---------- */
+function authScreen(tab,err,info){
+  clearTimer(); S=null;
+  var reg=tab==="register";
+  var h='<header class="hero"><h1>Tikuv buyumlari: atestatsiya testlari</h1><p class="muted">Texnikum atestatsiyasiga tayyorgarlik. Birinchi marta kirsangiz ro‘yxatdan o‘ting, keyin login va parol bilan kirasiz.</p></header>';
+  h+='<section class="card"><div class="seg" role="tablist" style="align-self:flex-start"><label><input type="radio" name="tb" value="login"'+(reg?'':' checked')+'><span>Kirish</span></label><label><input type="radio" name="tb" value="register"'+(reg?' checked':'')+'><span>Ro‘yxatdan o‘tish</span></label></div>';
+  if(err)h+='<p class="fb no" role="alert">'+esc(err)+'</p>';
+  if(info)h+='<p class="fb ok">'+esc(info)+'</p>';
+  h+='<form id="af" class="aform" novalidate>';
+  if(reg)h+='<div class="field"><label class="lab" for="fn">F.I.SH</label><input id="fn" type="text" autocomplete="name" placeholder="Masalan: Ali Valiyev" required></div>';
+  h+='<div class="field"><label class="lab" for="lg">Login</label><input id="lg" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="lotin harf va raqam" required></div>';
+  h+='<div class="field"><label class="lab" for="pw">Parol</label><input id="pw" type="password" autocomplete="'+(reg?'new-password':'current-password')+'" required></div>';
+  if(reg)h+='<div class="field"><label class="lab" for="pw2">Parolni takrorlang</label><input id="pw2" type="password" autocomplete="new-password" required></div>';
+  h+='<div class="row"><button class="btn" type="submit" id="asub">'+(reg?'Ro‘yxatdan o‘tish':'Kirish')+'</button></div></form></section>';
+  app.innerHTML=h; window.scrollTo(0,0);
+  app.querySelectorAll('input[name="tb"]').forEach(function(r){r.onchange=function(){authScreen(r.value);};});
+  var f=document.getElementById("af");
+  f.onsubmit=function(e){
+    e.preventDefault();
+    var login=document.getElementById("lg").value.trim().toLowerCase(), pw=document.getElementById("pw").value;
+    var bad=null,full="";
+    if(!/^[a-z0-9_.]{3,20}$/.test(login))bad="Login 3–20 ta belgi: lotin harflari, raqam, nuqta yoki pastki chiziq.";
+    else if(pw.length<6)bad="Parol kamida 6 belgidan iborat bo‘lishi kerak.";
+    if(reg&&!bad){
+      full=document.getElementById("fn").value.trim();
+      if(full.length<3)bad="F.I.SH ni to‘liq kiriting.";
+      else if(pw!==document.getElementById("pw2").value)bad="Parollar bir xil emas.";
+    }
+    if(bad){authScreen(tab,bad);return;}
+    var btn=document.getElementById("asub"); btn.disabled=true; btn.textContent="Kuting...";
+    var email=loginEmail(login);
+    var p=reg
+      ?sb.auth.signUp({email:email,password:pw,options:{data:{full_name:full}}}).then(function(r){
+          if(r.error)throw r.error;
+          if(r.data&&r.data.session)return r.data.session.user.id;
+          return sb.auth.signInWithPassword({email:email,password:pw}).then(function(x){
+            if(x.error)throw new Error("Ro‘yxatdan o‘tdi, lekin kirish bo‘lmadi. Administrator Supabase’da «Confirm email» ni o‘chirishi kerak.");
+            return x.data.user.id;
+          });
+        })
+      :sb.auth.signInWithPassword({email:email,password:pw}).then(function(r){
+          if(r.error)throw r.error;
+          return r.data.user.id;
+        });
+    p.then(enter).catch(function(e){authScreen(tab,errText(e));});
+  };
+  var first=document.getElementById(reg?"fn":"lg"); if(first&&!/Mobi|Android/i.test(navigator.userAgent))first.focus();
+}
+
+/* ---------- subscription screen ---------- */
+function subScreen(){
+  clearTimer(); S=null;
+  var plans=CFG.plans||[];
+  var h='<header class="hero"><h1>Obuna kerak</h1>';
+  if(SUBEND)h+='<p class="fb no">Obuna muddati tugagan: '+fmtDate(SUBEND)+'.</p>';
+  h+='<p class="muted">Salom, <b>'+esc(ME.full_name||ME.login)+'</b>. Testlardan foydalanish uchun obuna to‘lovini qiling. To‘lov tasdiqlangach, shu login va parol bilan kirib ishlayverasiz.</p></header>';
+  h+='<section class="card"><h2>Obuna narxlari</h2><div class="books">';
+  plans.forEach(function(p){h+='<div class="bk"><span><b>'+esc(p.months+' oylik obuna')+'</b></span><span class="n">'+esc(p.price)+'</span></div>';});
+  h+='</div></section>';
+  h+='<section class="card"><h2>Qanday to‘lanadi</h2><ol class="steps">';
+  h+='<li>Kartaga o‘tkazing: <b class="mono">'+esc(CFG.card||"—")+'</b>'+(CFG.cardOwner?' ('+esc(CFG.cardOwner)+')':'')+'.</li>';
+  h+='<li>To‘lov chekini'+(CFG.contact?' <b>'+esc(CFG.contact)+'</b> ga':'')+' yuboring va loginingizni yozing: <b class="mono">'+esc(ME.login)+'</b>.</li>';
+  h+='<li>Tasdiqlangach pastdagi «Tekshirish» tugmasini bosing.</li></ol>';
+  h+='<div class="row"><button class="btn tape" id="chk">Tekshirish</button><button class="btn alt" id="out">Chiqish</button></div><p class="hint" id="cm"></p></section>';
+  app.innerHTML=h; window.scrollTo(0,0);
+  document.getElementById("out").onclick=logout;
+  document.getElementById("chk").onclick=function(){
+    document.getElementById("cm").textContent="Tekshirilmoqda...";
+    sb.from("subscriptions").select("ends_at").eq("user_id",ME.id).order("ends_at",{ascending:false}).limit(1).then(function(r){
+      if(r.error){document.getElementById("cm").textContent=errText(r.error);return;}
+      SUBEND=(r.data&&r.data[0])?r.data[0].ends_at:null;
+      if(subActive())loadQuestions().then(home).catch(function(e){document.getElementById("cm").textContent=errText(e);});
+      else document.getElementById("cm").textContent="Obuna hali yoqilmagan. To‘lov tasdiqlangach qayta bosing.";
+    });
+  };
+}
+
+/* ---------- strip, results history, admin ---------- */
+function strip(){
+  var h='<div class="strip noprint"><span><b>'+esc(ME.full_name||ME.login)+'</b>'+(ME.is_admin?' · admin':'')+'<br><span class="pg">'+(SUBEND?('Obuna: '+fmtDate(SUBEND)+' gacha'):'Obunasiz (admin)')+'</span></span><span class="row">';
+  h+='<button class="btn alt mini" id="bRes">Natijalarim</button>';
+  if(ME.is_admin)h+='<button class="btn alt mini" id="bAdm">Admin</button>';
+  h+='<button class="btn alt mini" id="bOut">Chiqish</button></span></div>';
+  return h;
+}
+function bindStrip(){
+  var $=function(id){return document.getElementById(id);};
+  if($("bOut"))$("bOut").onclick=logout;
+  if($("bRes"))$("bRes").onclick=myResults;
+  if($("bAdm"))$("bAdm").onclick=adminScreen;
+}
+function saveResult(mode,title,pct,right,n,pass){
+  if(!sb||!ME)return;
+  sb.from("results").insert({user_id:ME.id,mode:mode,title:title,pct:pct,correct:right,total:n,passed:pass}).then(function(){});
+}
+function myResults(){
+  loading();
+  sb.from("results").select("mode,title,pct,correct,total,passed,created_at").eq("user_id",ME.id).order("created_at",{ascending:false}).limit(40).then(function(r){
+    var h='<header class="hero"><button class="btn alt mini" id="back" style="align-self:flex-start">Bosh sahifa</button><h1>Natijalarim</h1></header><section class="card">';
+    if(r.error)h+='<p class="fb no">'+esc(errText(r.error))+'</p>';
+    else if(!r.data.length)h+='<p class="muted">Hali natija yo‘q.</p>';
+    else{h+='<div class="books">';r.data.forEach(function(x){
+      var ex=x.mode==="exam";
+      h+='<div class="bk"><span><b>'+esc(x.title)+'</b><span class="pg">'+fmtDate(x.created_at)+' · '+(ex?'Imtihon':'Mashq')+' · '+x.correct+' / '+x.total+'</span></span><span class="n" style="color:'+(ex?(x.passed?'var(--good)':'var(--bad)'):'inherit')+'">'+x.pct+'%</span></div>';});
+      h+='</div>';}
+    h+='</section>';
+    app.innerHTML=h; window.scrollTo(0,0);
+    document.getElementById("back").onclick=home;
+  });
+}
+var adm={rows:[],q:"",only:false,msg:""};
+function adminScreen(){
+  loading();
+  sb.rpc("admin_users").then(function(r){
+    if(r.error){app.innerHTML='<div class="card"><p class="fb no">'+esc(errText(r.error))+'</p><button class="btn alt" id="back">Orqaga</button></div>';document.getElementById("back").onclick=home;return;}
+    adm.rows=r.data||[];renderAdmin();
+  });
+}
+function renderAdmin(){
+  var now=new Date(),q=adm.q.toLowerCase();
+  var rows=adm.rows.filter(function(u){
+    var on=u.ends_at&&new Date(u.ends_at)>now;
+    if(adm.only&&on)return false;
+    return !q||(u.login||"").toLowerCase().indexOf(q)>-1||(u.full_name||"").toLowerCase().indexOf(q)>-1;
+  });
+  var act=adm.rows.filter(function(u){return u.ends_at&&new Date(u.ends_at)>now;}).length;
+  var h='<header class="hero"><button class="btn alt mini" id="back" style="align-self:flex-start">Bosh sahifa</button><h1>Admin: foydalanuvchilar</h1><p class="muted">Jami: '+adm.rows.length+' · obunasi faol: '+act+'</p></header>';
+  h+='<section class="card"><div class="row"><input id="aq" type="text" placeholder="Qidirish: ism yoki login" value="'+esc(adm.q)+'"><label class="row" style="gap:6px"><input type="checkbox" id="aon"'+(adm.only?' checked':'')+'> Faqat obunasizlar</label></div>';
+  if(adm.msg)h+='<p class="fb ok">'+esc(adm.msg)+'</p>';
+  h+='<div class="ulist">';
+  if(!rows.length)h+='<p class="muted">Hech kim topilmadi.</p>';
+  rows.forEach(function(u){
+    var on=u.ends_at&&new Date(u.ends_at)>now;
+    h+='<div class="ur"><div><b>'+esc(u.full_name||"—")+'</b> <span class="muted">· '+esc(u.login)+'</span><br><span class="pg">Ro‘yxatdan: '+fmtDate(u.created_at)+' · imtihonlar: '+u.exams+'</span><br><span class="'+(on?'vst ok':'vst no')+'">'+(u.ends_at?(on?'Faol: '+fmtDate(u.ends_at)+' gacha':'Tugagan: '+fmtDate(u.ends_at)):'Obuna yo‘q')+'</span></div>';
+    h+='<div class="row"><button class="btn mini" data-g="1" data-u="'+u.id+'">+1 oy</button><button class="btn mini" data-g="3" data-u="'+u.id+'">+3 oy</button>'+(on?'<button class="btn alt mini" data-r="'+u.id+'">Bekor</button>':'')+'</div></div>';
+  });
+  h+='</div></section>';
+  app.innerHTML=h;
+  document.getElementById("back").onclick=home;
+  document.getElementById("aq").oninput=function(e){adm.q=e.target.value;var p=e.target.selectionStart;renderAdmin();var n=document.getElementById("aq");n.focus();try{n.setSelectionRange(p,p);}catch(x){}};
+  document.getElementById("aon").onchange=function(e){adm.only=e.target.checked;renderAdmin();};
+  app.querySelectorAll("[data-g]").forEach(function(b){b.onclick=function(){
+    b.disabled=true;
+    sb.rpc("admin_grant",{p_user:b.getAttribute("data-u"),p_months:+b.getAttribute("data-g")}).then(function(r){
+      adm.msg=r.error?errText(r.error):"Obuna yoqildi: "+fmtDate(r.data)+" gacha.";
+      adminScreenKeep();
+    });};});
+  app.querySelectorAll("[data-r]").forEach(function(b){b.onclick=function(){
+    if(!window.confirm("Obunani bekor qilasizmi?"))return;
+    sb.rpc("admin_revoke",{p_user:b.getAttribute("data-r")}).then(function(r){
+      adm.msg=r.error?errText(r.error):"Obuna bekor qilindi.";
+      adminScreenKeep();
+    });};});
+}
+function adminScreenKeep(){
+  sb.rpc("admin_users").then(function(r){if(!r.error)adm.rows=r.data||[];renderAdmin();});
+}
+
+/* ---------- home ---------- */
+function home(){
+  clearTimer(); S=null;
+  var h=strip()+'<header class="hero"><div class="badges"><span class="badge">'+Q.length+' ta savol</span><span class="badge">'+BOOKS.length+' ta darslik</span><span class="badge">'+SECTIONS.length+' ta bo‘lim</span></div>';
+  h+='<h1>Tikuv buyumlari: atestatsiya testlari</h1>';
+  h+='<p class="muted">Texnikum atestatsiyasiga tayyorgarlik. To‘rtta darslikdagi barcha savollar bitta joyda.</p></header>';
+  h+='<section class="modes">';
+  h+='<div class="mode"><h3>Mashq rejimi</h3><p>Tasodifiy savollar yoki alohida mavzular bo‘yicha. Har javobdan keyin to‘g‘ri javob va darslikdagi bet ko‘rinadi.</p><button class="btn" id="mPractice">Mashq qilish</button></div>';
+  h+='<div class="mode dark"><h3>Imtihon rejimi</h3><p>Atestatsiya tartibida: '+PER+' savol, '+Math.round(PER*SEC_PER_Q/60)+' daqiqa, o‘tish bali '+PASS+'%. Javoblar yashirin, natija oxirida chiqadi.</p><button class="btn tape" id="mExam">Imtihon topshirish</button></div>';
+  h+='</section>';
+  h+='<section class="card"><h2>Darsliklar</h2><div class="books">';
+  BOOKS.forEach(function(b,i){h+='<div class="bk"><span><b>'+esc(b.t)+'</b><span class="pg">'+esc(b.src)+'</span><span class="pg">Betlar: '+esc(b.pages)+'</span></span><span class="n">'+BC[i]+' ta</span></div>';});
+  h+='</div></section>';
+  app.innerHTML=h; window.scrollTo(0,0);
+  document.getElementById("mPractice").onclick=practice;
+  document.getElementById("mExam").onclick=picker;
+  bindStrip();
+}
+
+/* ---------- practice ---------- */
+function poolTopic(){
+  var a=Q.filter(function(q){return setup.secs[q.sec];});
+  return a;
+}
+function nTopic(){var p=poolTopic().length;return setup.count===0?p:Math.min(setup.count,p);}
+function countSel(id,cur,list){
+  var h='<select id="'+id+'">';
+  list.forEach(function(n){h+='<option value="'+n+'"'+(cur===n?' selected':'')+'>'+(n===0?'Hammasi':n)+'</option>';});
+  return h+'</select>';
+}
+function practice(){
+  clearTimer(); S=null;
+  var h='<header class="hero"><button class="btn alt mini" id="back" style="align-self:flex-start">Orqaga</button><h1>Mashq rejimi</h1></header>';
+  h+='<section class="card"><h2>Tasodifiy mashq</h2><p class="muted">Barcha to‘rt darslikdan aralash savollar ('+EP.length+' ta savol bazasi).</p>';
+  h+='<div class="row"><div class="field"><span class="lab">Savollar soni</span>'+countSel("rcnt",setup.rcount,[10,20,30,50,100])+'</div></div>';
+  h+='<div class="row"><button class="btn tape" id="goRand">Tasodifiy boshlash</button></div></section>';
+  h+='<section class="card"><h2>Mavzular bo‘yicha</h2><p class="muted">Darslikni oching va kerakli bo‘limlarni belgilang.</p>';
+  h+='<div class="row split"><span class="hint" id="info"></span><span class="row"><button class="btn alt mini" id="selAll">Hammasi</button><button class="btn alt mini" id="selNone">Hech biri</button></span></div>';
+  BOOKS.forEach(function(b,bi){
+    h+='<details class="grp" data-bk="'+bi+'"'+(setup.open[bi]?' open':'')+'><summary><input type="checkbox" data-book="'+bi+'" aria-label="'+esc(b.t)+': hamma bo‘limlar"><span class="gt">'+esc(b.t)+'<br><span class="pg muted" style="font-weight:400;font-size:.82rem">'+esc(b.pages)+'-betlar</span></span><span class="n" data-bn="'+bi+'"></span></summary><div class="seclist">';
+    SECTIONS.forEach(function(s,i){
+      if(s[2]!==bi)return;
+      h+='<label class="sec"><input type="checkbox" data-sec="'+i+'"'+(setup.secs[i]?' checked':'')+'><span class="t">'+esc(s[0])+'<br><span class="pg">'+esc(s[1])+'-betlar</span></span><span class="n">'+SC[i]+'</span></label>';
+    });
+    h+='</div></details>';
+  });
+  h+='<div class="row"><div class="field"><span class="lab">Savollar soni</span>'+countSel("cnt",setup.count,[10,20,30,40,50,100,0])+'</div>';
+  h+='<div class="field"><span class="lab">Tartib</span><select id="ord"><option value="mix"'+(setup.order==="mix"?' selected':'')+'>Aralash</option><option value="seq"'+(setup.order==="seq"?' selected':'')+'>Darslik tartibida</option></select></div></div>';
+  h+='<div class="row"><button class="btn" id="go">Mavzular bo‘yicha boshlash</button></div></section>';
+  app.innerHTML=h; window.scrollTo(0,0);
+  function upd(){
+    var n=nTopic(),tot=poolTopic().length;
+    document.getElementById("info").textContent=tot?(tot+" ta savol tanlangan."):"Bo‘lim tanlanmagan.";
+    document.getElementById("go").disabled=n===0;
+    BOOKS.forEach(function(b,bi){
+      var all=0,on=0;
+      SECTIONS.forEach(function(s,i){if(s[2]===bi){all++;if(setup.secs[i])on++;}});
+      var c=app.querySelector('input[data-book="'+bi+'"]');
+      c.checked=on===all;c.indeterminate=on>0&&on<all;
+      app.querySelector('[data-bn="'+bi+'"]').textContent=on+" / "+all;
+    });
+  }
+  function readSecs(){app.querySelectorAll("input[data-sec]").forEach(function(c){setup.secs[+c.getAttribute("data-sec")]=c.checked;});upd();}
+  app.querySelectorAll("input[data-sec]").forEach(function(c){c.addEventListener("change",readSecs);});
+  app.querySelectorAll("input[data-book]").forEach(function(c){
+    c.addEventListener("click",function(e){e.stopPropagation();});
+    c.addEventListener("change",function(){
+      var bi=+c.getAttribute("data-book");
+      app.querySelectorAll("input[data-sec]").forEach(function(s){if(bookOf(+s.getAttribute("data-sec"))===bi)s.checked=c.checked;});
+      readSecs();
+    });
+  });
+  app.querySelectorAll("details.grp").forEach(function(d){d.addEventListener("toggle",function(){setup.open[+d.getAttribute("data-bk")]=d.open;});});
+  document.getElementById("selAll").onclick=function(){app.querySelectorAll("input[data-sec]").forEach(function(c){c.checked=true;});readSecs();};
+  document.getElementById("selNone").onclick=function(){app.querySelectorAll("input[data-sec]").forEach(function(c){c.checked=false;});readSecs();};
+  document.getElementById("cnt").onchange=function(e){setup.count=+e.target.value;upd();};
+  document.getElementById("rcnt").onchange=function(e){setup.rcount=+e.target.value;};
+  document.getElementById("ord").onchange=function(e){setup.order=e.target.value;};
+  document.getElementById("back").onclick=home;
+  document.getElementById("goRand").onclick=function(){start(shuffle(EP).slice(0,setup.rcount),"practice","Tasodifiy mashq");};
+  document.getElementById("go").onclick=function(){
+    var p=poolTopic(); if(setup.order==="mix")p=shuffle(p);
+    start(p.slice(0,nTopic()),"practice","Mavzular bo‘yicha mashq");
+  };
+  upd();
+}
+
+/* ---------- exam ---------- */
+function scopeName(s){return s<0?"Barcha kitoblar":BOOKS[s].t;}
+function variantsFor(scope){
+  if(VC[scope])return VC[scope];
+  var a=EP.filter(function(q){return scope<0||q.book===scope;});
+  a=shuffleWith(a,rng(20260601+(scope+1)*101));
+  var n=Math.floor(a.length/PER),v=[];
+  for(var k=0;k<n;k++)v.push({num:k+1,qs:a.slice(k*PER,k*PER+PER)});
+  return VC[scope]=v;
+}
+function picker(){
+  clearTimer(); S=null;
+  var V=variantsFor(exam.scope), mins=Math.round(PER*SEC_PER_Q/60);
+  var h='<header class="hero"><button class="btn alt mini" id="back" style="align-self:flex-start">Bosh sahifa</button><h1>Atestatsiya imtihoni</h1>';
+  h+='<p class="muted">Har bir bilet: '+PER+' savol, vaqt '+mins+' daqiqa, o‘tish bali '+PASS+'%. Imtihon vaqtida to‘g‘ri javob ko‘rsatilmaydi; savollar orasida erkin yurish va javobni o‘zgartirish mumkin.</p></header>';
+  h+='<section class="card"><div class="field"><label class="lab" for="cand">Nomzod ismi (natijada ko‘rsatiladi)</label><input id="cand" type="text" autocomplete="name" placeholder="Masalan: Ali Valiyev" value="'+esc(cand)+'"></div>';
+  h+='<div class="field"><label class="lab" for="scope">Savollar doirasi</label><select id="scope"><option value="-1"'+(exam.scope<0?' selected':'')+'>Barcha kitoblar (aralash)</option>';
+  BOOKS.forEach(function(b,i){h+='<option value="'+i+'"'+(exam.scope===i?' selected':'')+'>'+esc(b.t)+'</option>';});
+  h+='</select></div>';
+  h+='<div class="row"><button class="btn tape" id="vRand">Tasodifiy bilet</button><span class="hint">Har safar yangi '+PER+' savol</span></div></section>';
+  h+='<section class="card"><h2>Tayyor biletlar ('+V.length+' ta)</h2><div class="tgrid">';
+  V.forEach(function(v){
+    var key=exam.scope+"|"+v.num, r=vres[key];
+    h+='<button class="tk'+(r?(r.pass?' ok':' no'):'')+'" data-v="'+v.num+'"><small>Bilet</small><b>'+v.num+'</b><small>'+(r?r.pct+'%':'topshirilmagan')+'</small></button>';
+  });
+  h+='</div></section>';
+  app.innerHTML=h; window.scrollTo(0,0);
+  document.getElementById("back").onclick=home;
+  document.getElementById("cand").oninput=function(e){cand=e.target.value.trim();};
+  document.getElementById("scope").onchange=function(e){exam.scope=+e.target.value;picker();};
+  app.querySelectorAll("[data-v]").forEach(function(b){b.onclick=function(){startVariant(+b.getAttribute("data-v"));};});
+  document.getElementById("vRand").onclick=function(){randomExam();};
+}
+function randomExam(){
+  var a=EP.filter(function(q){return exam.scope<0||q.book===exam.scope;});
+  start(shuffle(a).slice(0,PER),"exam","Tasodifiy bilet",{});
+}
+function startVariant(num){
+  var v=variantsFor(exam.scope).filter(function(x){return x.num===num;})[0];
+  start(shuffle(v.qs),"exam","Bilet №"+num,{vkey:exam.scope+"|"+num});
+}
+
+/* ---------- session ---------- */
+function start(list,mode,title,opt){
+  if(!list.length)return;
+  clearTimer();
+  S={mode:mode,title:title,opt:opt||{},i:0,confirm:false,
+     items:list.map(function(q){return {q:q,order:shuffle([0,1,2,3]),chosen:null,checked:false};})};
+  if(mode==="exam"){
+    S.total=list.length*SEC_PER_Q; S.endAt=Date.now()+S.total*1000;
+    timer=setInterval(tick,1000);
+  }
+  window.scrollTo(0,0);
+  renderQ();
+}
+function remaining(){return Math.max(0,Math.ceil((S.endAt-Date.now())/1000));}
+function tick(){
+  if(!S||S.mode!=="exam"){clearTimer();return;}
+  var r=remaining(), el=document.getElementById("timer");
+  if(el){el.textContent=mmss(r);el.parentNode.classList.toggle("low",r<=300);}
+  if(r<=0){finish(true);}
+}
+function answered(){return S.items.filter(function(x){return x.chosen!==null;}).length;}
+
+function renderQ(){
+  var it=S.items[S.i], q=it.q, n=S.items.length, ex=S.mode==="exam";
+  var done=ex?answered():S.items.filter(function(x){return x.checked;}).length;
+  var pct=Math.round(done/n*100);
+  var h='<div class="topbar"><div class="tape" role="progressbar" aria-valuemin="0" aria-valuemax="'+n+'" aria-valuenow="'+(S.i+1)+'"><div class="fill" style="width:'+pct+'%"></div><div class="ticks"></div><span class="lbl">'+(S.i+1)+' / '+n+'</span></div>';
+  if(ex)h+='<div class="clock'+(remaining()<=300?' low':'')+'" title="Qolgan vaqt">Qolgan vaqt <b id="timer">'+mmss(remaining())+'</b></div>';
+  h+='</div>';
+  h+='<section class="card">';
+  h+='<div class="qmeta"><span>'+(ex?esc(S.title):esc(secLabel(q.sec)))+'</span><span>'+(ex?(cand?esc(cand):''):esc(S.title))+'</span></div>';
+  h+='<p class="qtext">'+esc(q.q)+'</p>';
+  h+='<ul class="answers">';
+  it.order.forEach(function(oi,pos){
+    var cls="ans", lock=!ex&&it.checked;
+    if(lock){ if(oi===0)cls+=" ok"; else if(it.chosen===pos)cls+=" no"; }
+    else if(it.chosen===pos)cls+=" sel";
+    h+='<li><button class="'+cls+'" data-pos="'+pos+'"'+(lock?' disabled':'')+'><span class="k">'+LET[pos]+'</span><span class="tx">'+esc(q.opts[oi])+'</span></button></li>';
+  });
+  h+='</ul>';
+  if(!ex&&it.checked){
+    var ok=it.order[it.chosen]===0;
+    h+='<div class="fb '+(ok?'ok':'no')+'"><b>'+(ok?'To‘g‘ri.':'Noto‘g‘ri.')+'</b> '+(ok?'':'To‘g‘ri javob: '+esc(q.opts[0])+'. ')+'Darslik: '+esc(BOOKS[q.book].s)+', '+q.bet+'-bet.</div>';
+  }
+  var last=S.i===n-1;
+  if(ex){
+    h+='<div class="nav" aria-label="Savollar">';
+    S.items.forEach(function(x,k){h+='<button class="nb'+(x.chosen!==null?' a':'')+(k===S.i?' cur':'')+'" data-go="'+k+'" aria-label="'+(k+1)+'-savol'+(x.chosen!==null?', javob berilgan':'')+'">'+(k+1)+'</button>';});
+    h+='</div>';
+    h+='<div class="row split"><button class="btn alt" id="prev"'+(S.i===0?' disabled':'')+'>Oldingi</button>';
+    h+='<span class="row"><button class="btn alt" id="fin">Imtihonni tugatish</button>';
+    h+='<button class="btn" id="next"'+(last?' disabled':'')+'>Keyingi</button></span></div>';
+    if(S.confirm){
+      var un=n-answered();
+      h+='<div class="confirm"><p><b>Imtihonni tugatasizmi?</b> '+(un?un+' ta savolga javob berilmagan, ular noto‘g‘ri hisoblanadi.':'Hamma savolga javob berilgan.')+'</p><div class="row"><button class="btn" id="finYes">Ha, tugatish</button><button class="btn alt" id="finNo">Yo‘q, davom etaman</button></div></div>';
+    }
+  } else {
+    h+='<div class="row split"><button class="btn alt" id="quit">Bosh sahifa</button>';
+    if(!it.checked)h+='<button class="btn" id="check"'+(it.chosen===null?' disabled':'')+'>Javobni tekshirish</button>';
+    else h+='<button class="btn" id="next">'+(last?'Natijani ko‘rish':'Keyingi savol')+'</button>';
+    h+='</div>';
+    if(S.confirm)h+='<div class="confirm"><p><b>Test to‘xtatilsinmi?</b> Shu paytgacha bergan javoblaringiz natijaga kiritilmaydi.</p><div class="row"><button class="btn" id="finYes">Ha, bosh sahifaga</button><button class="btn alt" id="finNo">Yo‘q, davom etaman</button></div></div>';
+  }
+  h+='</section>';
+  app.innerHTML=h;
+  app.querySelectorAll(".ans").forEach(function(b){b.addEventListener("click",function(){choose(+b.getAttribute("data-pos"));});});
+  app.querySelectorAll(".nb").forEach(function(b){b.addEventListener("click",function(){S.i=+b.getAttribute("data-go");S.confirm=false;renderQ();});});
+  var $=function(id){return document.getElementById(id);};
+  if($("next"))$("next").onclick=next;
+  if($("prev"))$("prev").onclick=function(){if(S.i>0){S.i--;S.confirm=false;renderQ();}};
+  if($("check"))$("check").onclick=check;
+  if($("fin"))$("fin").onclick=function(){S.confirm=true;renderQ();};
+  if($("quit"))$("quit").onclick=function(){if(S.items.some(function(x){return x.checked;})){S.confirm=true;renderQ();}else home();};
+  if($("finNo"))$("finNo").onclick=function(){S.confirm=false;renderQ();};
+  if($("finYes"))$("finYes").onclick=function(){if(S.mode==="exam")finish(false);else home();};
+}
+function choose(pos){
+  var it=S.items[S.i];
+  if(S.mode==="practice"&&it.checked)return;
+  it.chosen=pos; renderQ();
+}
+function check(){
+  var it=S.items[S.i];
+  if(it.chosen===null||it.checked)return;
+  it.checked=true;
+  renderQ();
+}
+function next(){
+  var it=S.items[S.i], n=S.items.length;
+  if(S.mode==="practice"){
+    if(!it.checked)return;
+    if(S.i<n-1){S.i++;renderQ();window.scrollTo(0,0);} else finish(false);
+  } else if(S.i<n-1){S.i++;S.confirm=false;renderQ();window.scrollTo(0,0);}
+}
+function finish(auto){
+  var used=S.mode==="exam"?S.total-remaining():0;
+  clearTimer();
+  results(auto,used);
+}
+
+/* ---------- results ---------- */
+function barHtml(label,r,t){
+  var v=t?Math.round(r/t*100):0;
+  return '<div class="bar"><span>'+esc(label)+'</span><span class="v">'+r+' / '+t+'</span><div class="track"><i class="'+(v<60?'low':'')+'" style="width:'+v+'%"></i></div></div>';
+}
+function results(auto,used){
+  var n=S.items.length,right=0,perS={},perB={},wrong=[],ex=S.mode==="exam";
+  S.items.forEach(function(it){
+    var ok=it.chosen!==null&&it.order[it.chosen]===0;
+    var s=it.q.sec,b=it.q.book;
+    perS[s]=perS[s]||{r:0,t:0}; perS[s].t++;
+    perB[b]=perB[b]||{r:0,t:0}; perB[b].t++;
+    if(ok){right++;perS[s].r++;perB[b].r++;}
+    else if(ex||it.checked){wrong.push(it);}
+  });
+  var skipped=S.items.filter(function(x){return x.chosen===null;}).length;
+  var pct=Math.round(right/n*100);
+  var pass=pct>=PASS;
+  if(ex&&S.opt.vkey)vres[S.opt.vkey]={pct:pct,pass:pass};
+  saveResult(S.mode,S.title,pct,right,n,pass);
+  var h='<section class="card"><h2>'+esc(S.title)+': natija</h2>';
+  if(ex){h+='<p class="muted">'+(cand?'Nomzod: <b>'+esc(cand)+'</b> · ':'')+'Sana: '+stamp()+' · Doira: '+esc(scopeName(exam.scope))+'</p>';}
+  if(auto)h+='<p class="fb no"><b>Vaqt tugadi.</b> Imtihon avtomatik yakunlandi.</p>';
+  h+='<div class="score"><span class="big">'+pct+'%</span><span>'+right+' ta to‘g‘ri, '+(n-right)+' ta xato yoki javobsiz, jami '+n+' ta savol</span></div>';
+  if(ex)h+='<p class="fb '+(pass?'ok':'no')+'"><b>'+(pass?'Atestatsiyadan o‘tdi.':'Atestatsiyadan o‘tmadi.')+'</b> O‘tish bali: '+PASS+'%, natija: '+pct+'%.</p>';
+  if(ex)h+='<p class="muted">Sarflangan vaqt: '+mmss(used)+' / '+mmss(S.total)+(skipped?'. Javob berilmagan: '+skipped+' ta.':'.')+'</p>';
+  h+='<div class="row noprint"><button class="btn tape" id="again">'+(ex?(S.opt.vkey?'Biletlarga qaytish':'Yangi bilet'):'Yangi test')+'</button>';
+  if(ex)h+='<button class="btn alt" id="prt">Chop etish</button>';
+  h+='<button class="btn alt" id="home">Bosh sahifa</button></div></section>';
+  var bk=Object.keys(perB).map(Number).sort(function(a,b){return a-b;});
+  h+='<section class="card"><h2>Darsliklar bo‘yicha</h2><div class="bars">';
+  bk.forEach(function(k){h+=barHtml(BOOKS[k].t,perB[k].r,perB[k].t);});
+  h+='</div></section>';
+  var sk=Object.keys(perS).map(Number).sort(function(a,b){return a-b;});
+  h+='<details class="card"'+(sk.length<=12?' open':'')+'><summary><h2 style="display:inline">Bo‘limlar bo‘yicha ('+sk.length+')</h2></summary><div class="bars" style="margin-top:12px">';
+  sk.forEach(function(k){h+=barHtml(secLabel(k),perS[k].r,perS[k].t);});
+  h+='</div><p class="hint">Qizil chiziq: 60% dan past. Shu bo‘limlarni darslikdan qayta o‘qing.</p></details>';
+  if(wrong.length){
+    h+='<section class="card"><h2>Xato javoblar ('+wrong.length+')</h2><div class="wrong">';
+    wrong.forEach(function(it){
+      var q=it.q;
+      h+='<div class="wi"><span class="q">'+esc(q.q)+'</span>';
+      h+='<span class="you">'+(it.chosen===null?'Javob berilmagan':'Sizning javobingiz: '+esc(q.opts[it.order[it.chosen]]))+'</span>';
+      h+='<span class="right">To‘g‘ri javob: '+esc(q.opts[0])+'</span>';
+      h+='<span class="pg">Darslik: '+esc(BOOKS[q.book].s)+', '+q.bet+'-bet</span></div>';
+    });
+    h+='</div></section>';
+  }
+  app.innerHTML=h;
+  window.scrollTo(0,0);
+  var mode=S.mode,title=S.title,opt=S.opt,rc=S.items.length;
+  document.getElementById("home").onclick=home;
+  if(document.getElementById("prt"))document.getElementById("prt").onclick=function(){window.print();};
+  document.getElementById("again").onclick=function(){
+    if(mode==="exam"){if(opt.vkey)picker();else randomExam();}
+    else if(title==="Tasodifiy mashq"){start(shuffle(EP).slice(0,rc),"practice",title);}
+    else practice();
+  };
+  S=null;
+}
+
+document.addEventListener("keydown",function(e){
+  if(!S)return;
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  var t=e.target&&e.target.tagName; if(t==="SELECT"||t==="INPUT")return;
+  var k=e.key.toLowerCase(), pos=-1;
+  if(k.length===1&&"1234".indexOf(k)>-1)pos=+k-1; else if(k.length===1&&"abcd".indexOf(k)>-1)pos="abcd".indexOf(k);
+  if(pos>-1){choose(pos);return;}
+  var it=S.items[S.i];
+  if(S.mode==="exam"){
+    if(k==="arrowright"){e.preventDefault();next();}
+    else if(k==="arrowleft"&&S.i>0){e.preventDefault();S.i--;S.confirm=false;renderQ();}
+  } else if(k==="enter"&&t!=="BUTTON"){
+    e.preventDefault(); if(it.checked)next(); else check();
+  }
+});
+
+boot();
+})();
+</script>
+</body>
+</html>
